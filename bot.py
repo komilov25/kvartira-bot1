@@ -11,8 +11,8 @@ MOI_ADRESA = ["аэропорт", "аеропорт", "релакс", "relax", "
 videli = set()
 MOY_CHAT_ID = None
 def proverit():
-novie = []
-urls = [
+  novie = []
+  urls = [
 "https://somon.tj/search/?q=аэропорт",
 "https://somon.tj/search/?q=релакс",
 "https://m.somon.tj/nedvizhimost/kvartiry/prodazha/",
