@@ -6,7 +6,7 @@ import os
 from flask import Flask
 TOKEN = os.environ.get("BOT_TOKEN")
 bot = telebot.TeleBot(TOKEN)
-Что бы ты ни написал - будем искать это
+#Что бы ты ни написал - будем искать это
 def iskat_kvartiry(zapros):
 novie = []
 # Сомон понимает запрос прямо в ссылке
