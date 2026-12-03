@@ -1,18 +1,21 @@
 import telebot
 import requests
 from bs4 import BeautifulSoup
+import time
 import threading
 import os
 from flask import Flask
 TOKEN = os.environ.get("BOT_TOKEN")
 bot = telebot.TeleBot(TOKEN)
-#Что бы ты ни написал - будем искать это
-def iskat_kvartiry(zapros):
+MOI_ADRESA = ["аэропорт", "аеропорт", "релакс", "relax", "аэрапорт", "фрудгохи"]
+videli = set()
+MOY_CHAT_ID = None
+def proverit():
 novie = []
-# Сомон понимает запрос прямо в ссылке
 urls = [
-f"https://somon.tj/search/?q={zapros}",
-f"https://m.somon.tj/search/?q={zapros}",
+"https://somon.tj/search/?q=аэропорт",
+"https://somon.tj/search/?q=релакс",
+"https://m.somon.tj/nedvizhimost/kvartiry/prodazha/",
 ]
 headers = {'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)'}
 for url in urls:
@@ -25,44 +28,49 @@ text = card.get_text(" ", strip=True)
 if len(text) < 20 or len(text) > 800:
 continue
 low = text.lower()
-# Проверяем, что в карточке есть твой адрес
-if zapros.lower() not in low:
+est_adres = any(adres in low for adres in MOI_ADRESA)
+if not est_adres:
 continue
 a = card.find('a', href=True)
 if not a:
 continue
 ssilka = a['href']
+if ssilka in videli:
+continue
+videli.add(ssilka)
 if not ssilka.startswith('http'):
 ssilka = "https://somon.tj" + ssilka
-# Чтобы не было дублей
-if ssilka in [x.split("\n")[-1] for x in novie]:
-continue
 novie.append(text[:300] + "\n" + ssilka)
-if len(novie) >= 10:
-break
-if novie:
+if len(novie) > 15:
 break
 except Exception as e:
 print("Oshibka:", e)
 return novie
 @bot.message_handler(commands=['start'])
 def start(message):
-bot.send_message(message.chat.id, "Привет! 👋\nЯ бот для поиска квартир.\n\nНапиши мне адрес, например:\nАэропорт\nРелакс\nСадовая\nФирдавси\n\nИ я найду квартиры там!")
-@bot.message_handler(content_types=['text'])
-def poisk(message):
-adres = message.text.strip()
-if adres.startswith('/'):
-return
-bot.send_message(message.chat.id, f"Ищу квартиры: {adres}... ⏳")
-kvartiry = iskat_kvartiry(adres)
-if kvartiry:
-bot.send_message(message.chat.id, f"Нашёл {len(kvartiry)} квартир по адресу {adres}:")
-for kv in kvartiry:
+global MOY_CHAT_ID
+MOY_CHAT_ID = message.chat.id
+bot.send_message(message.chat.id, "Bot na Render rabotaet 24/7! Slezhu za Aeroport i Relax")
+check_now(message)
+@bot.message_handler(commands=['check'])
+def check_now(message):
+bot.send_message(message.chat.id, "Ishu kvartiry...")
+novie = proverit()
+if novie:
+bot.send_message(message.chat.id, f"Nashel {len(novie)} kvartir:")
+for kv in novie[:10]:
 bot.send_message(message.chat.id, kv)
 else:
-bot.send_message(message.chat.id, f"По адресу '{adres}' пока ничего нет 😔\nПопробуй написать по-другому, например: Аэропорт")
-bot.send_message(message.chat.id, "Напиши другой адрес, чтобы поискать ещё 👇")
-Flask для Render
+bot.send_message(message.chat.id, "Poka novyh net.")
+def avtomat():
+while True:
+time.sleep(600)
+if MOY_CHAT_ID:
+novie = proverit()
+for kv in novie:
+bot.send_message(MOY_CHAT_ID, "NOVAYA KVARTIRA!\n" + kv)
+threading.Thread(target=avtomat, daemon=True).start()
+Flask - чтобы Render не выключил бота
 app = Flask(name)
 @app.route('/')
 def home():
