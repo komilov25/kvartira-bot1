@@ -19,7 +19,7 @@ def proverit():
 ]
 headers = {'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)'}
 for url in urls:
-try:
+  try:
 r = requests.get(url, headers=headers, timeout=20)
 soup = BeautifulSoup(r.text, 'html.parser')
 kartochki = soup.find_all(['div', 'article', 'li'])
